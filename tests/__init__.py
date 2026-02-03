@@ -1,0 +1,3 @@
+"""
+CodeArts CLI Tests
+"""

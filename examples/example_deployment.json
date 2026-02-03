@@ -1,0 +1,58 @@
+{
+  "version": "1.0",
+  "environment": "production",
+  "strategy": "rolling",
+  "replicas": 3,
+  "resources": {
+    "limits": {
+      "cpu": "1000m",
+      "memory": "1Gi"
+    },
+    "requests": {
+      "cpu": "500m",
+      "memory": "512Mi"
+    }
+  },
+  "health_check": {
+    "path": "/health",
+    "port": 8080,
+    "initial_delay_seconds": 30,
+    "period_seconds": 10,
+    "timeout_seconds": 5,
+    "success_threshold": 1,
+    "failure_threshold": 3
+  },
+  "env_vars": {
+    "DATABASE_URL": "${DATABASE_URL}",
+    "REDIS_URL": "${REDIS_URL}",
+    "LOG_LEVEL": "INFO",
+    "ENVIRONMENT": "production"
+  },
+  "secrets": [
+    "API_KEY",
+    "DATABASE_PASSWORD"
+  ],
+  "volumes": [
+    {
+      "name": "data",
+      "path": "/app/data",
+      "size": "10Gi"
+    }
+  ],
+  "network": {
+    "port": 8080,
+    "protocol": "http",
+    "ingress": {
+      "enabled": true,
+      "host": "app.example.com",
+      "tls": true
+    }
+  },
+  "auto_scaling": {
+    "enabled": true,
+    "min_replicas": 2,
+    "max_replicas": 10,
+    "target_cpu_utilization": 70,
+    "target_memory_utilization": 80
+  }
+}

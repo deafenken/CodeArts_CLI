@@ -1,0 +1,89 @@
+{
+  "version": "1.0",
+  "name": "Example Pipeline",
+  "description": "Example CI/CD pipeline configuration",
+  "triggers": {
+    "webhook": true,
+    "schedule": "0 2 * * *",
+    "manual": true
+  },
+  "stages": [
+    {
+      "name": "build",
+      "jobs": [
+        {
+          "name": "compile",
+          "image": "python:3.11",
+          "script": [
+            "pip install -r requirements.txt",
+            "python -m pytest tests/",
+            "python setup.py build"
+          ],
+          "artifacts": {
+            "paths": ["dist/"],
+            "expire_in": "1 week"
+          }
+        }
+      ]
+    },
+    {
+      "name": "test",
+      "jobs": [
+        {
+          "name": "unit-tests",
+          "image": "python:3.11",
+          "script": [
+            "python -m pytest tests/unit/ -v"
+          ],
+          "dependencies": ["build.compile"]
+        },
+        {
+          "name": "integration-tests",
+          "image": "python:3.11",
+          "script": [
+            "python -m pytest tests/integration/ -v"
+          ],
+          "dependencies": ["build.compile"]
+        }
+      ]
+    },
+    {
+      "name": "deploy",
+      "jobs": [
+        {
+          "name": "deploy-staging",
+          "image": "alpine:latest",
+          "script": [
+            "echo 'Deploying to staging...'",
+            "kubectl apply -f k8s/staging/"
+          ],
+          "environment": "staging",
+          "dependencies": ["test.unit-tests", "test.integration-tests"],
+          "when": "on_success"
+        },
+        {
+          "name": "deploy-production",
+          "image": "alpine:latest",
+          "script": [
+            "echo 'Deploying to production...'",
+            "kubectl apply -f k8s/production/"
+          ],
+          "environment": "production",
+          "dependencies": ["deploy-staging"],
+          "when": "manual"
+        }
+      ]
+    }
+  ],
+  "variables": {
+    "PYTHON_VERSION": "3.11",
+    "DEPLOY_TIMEOUT": "300"
+  },
+  "cache": {
+    "paths": [
+      ".pip-cache/",
+      "venv/"
+    ],
+    "key": "$CI_COMMIT_REF_SLUG"
+  }
+}
